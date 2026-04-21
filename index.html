@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Corner Cut Volume Calculator — Report</title>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial; padding: 24px; color: #222; }
+    .card { max-width: 760px; margin: 0 auto; border: 1px solid #e4e4e7; border-radius: 8px; padding: 18px; background:#fff; }
+    h1 { margin-top: 0; color:#1f2937 }
+    label { display:block; margin:8px 0 4px; font-weight:600 }
+    input[type=number] { width:140px; padding:6px; border:1px solid #d1d5db; border-radius:4px }
+    .grid { display:flex; gap:16px; flex-wrap:wrap }
+    .result { margin-top:18px; padding:12px; background:#f8fafc; border-radius:6px; border:1px solid #eef2ff }
+    .actions { margin-top:14px }
+    button { padding:8px 12px; border-radius:6px; border: none; background:#2563eb; color:#fff; cursor:pointer }
+    button.secondary { background:#6b7280 }
+    pre { white-space:pre-wrap; background:#0f172a; color:#e6eef8; padding:12px; border-radius:6px; overflow:auto }
+    footer { margin-top:18px; font-size:12px; color:#6b7280 }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Corner Cut Volume Calculator</h1>
+    <p>Enter the main box dimensions and the removed corner dimensions, then calculate and generate a standalone HTML report suitable for adding to a GitHub repo or hosting with GitHub Pages.</p>
+
+    <div>
+      <label>Main Length, Width, Height</label>
+      <div class="grid">
+        <input id="L" type="number" step="any" placeholder="Length (L)" value="10" />
+        <input id="W" type="number" step="any" placeholder="Width (W)" value="8" />
+        <input id="H" type="number" step="any" placeholder="Height (H)" value="6" />
+      </div>
+
+      <label style="margin-top:12px">Cut Length, Width, Height</label>
+      <div class="grid">
+        <input id="cutL" type="number" step="any" placeholder="cut L" value="2" />
+        <input id="cutW" type="number" step="any" placeholder="cut W" value="1.5" />
+        <input id="cutH" type="number" step="any" placeholder="cut H" value="1" />
+      </div>
+
+      <div class="actions">
+        <button id="calc">Calculate</button>
+        <button id="download" class="secondary" type="button">Download Report (HTML)</button>
+        <button id="open" class="secondary" type="button">Open Report in New Tab</button>
+      </div>
+
+      <div id="out" class="result" hidden>
+        <div>Main Volume: <span id="mainVol"></span></div>
+        <div>Cut Volume: <span id="cutVol"></span></div>
+        <h3>Final Volume: <span id="finalVol" style="color:#b91c1c"></span></h3>
+      </div>
+
+      <details style="margin-top:10px">
+        <summary>Sample report HTML preview</summary>
+        <pre id="preview"></pre>
+      </details>
+
+    </div>
+
+    <footer>Generated: <span id="generated"></span></footer>
+  </div>
+
+<script>
+  function format(n){ return Number(n).toFixed(2); }
+
+  function compute(){
+    const L = parseFloat(document.getElementById('L').value) || 0;
+    const W = parseFloat(document.getElementById('W').value) || 0;
+    const H = parseFloat(document.getElementById('H').value) || 0;
+    const cutL = parseFloat(document.getElementById('cutL').value) || 0;
+    const cutW = parseFloat(document.getElementById('cutW').value) || 0;
+    const cutH = parseFloat(document.getElementById('cutH').value) || 0;
+
+    const mainVolume = L * W * H;
+    const cutVolume = cutL * cutW * cutH;
+    const finalVolume = mainVolume - cutVolume;
+
+    return { L,W,H,cutL,cutW,cutH,mainVolume,cutVolume,finalVolume };
+  }
+
+  function buildReport(data){
+    const now = new Date();
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corner Cut Report</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;padding:20px;} .box{max-width:720px;border:1px solid #ddd;padding:16px;border-radius:8px;background:#fff} .highlight{font-weight:700;color:#b91c1c}</style>
+</head>
+<body>
+  <div class="box">
+    <h2>Corner Cut Calculation Results</h2>
+    <p><strong>Main Dimensions:</strong> ${data.L} x ${data.W} x ${data.H}</p>
+    <p><strong>Cut Dimensions:</strong> ${data.cutL} x ${data.cutW} x ${data.cutH}</p>
+    <hr />
+    <p>Main Volume: ${format(data.mainVolume)}</p>
+    <p>Cut Volume: ${format(data.cutVolume)}</p>
+    <h3>Final Calculated Volume: <span class="highlight">${format(data.finalVolume)}</span></h3>
+    <p><small>Generated on: ${now.toString()}</small></p>
+  </div>
+</body>
+</html>`;
+    return html;
+  }
+
+  function updateUI(){
+    const d = compute();
+    document.getElementById('mainVol').textContent = format(d.mainVolume);
+    document.getElementById('cutVol').textContent = format(d.cutVolume);
+    document.getElementById('finalVol').textContent = format(d.finalVolume);
+    document.getElementById('generated').textContent = new Date().toLocaleString();
+
+    const report = buildReport(d);
+    document.getElementById('preview').textContent = report;
+    document.getElementById('out').hidden = false;
+
+    return report;
+  }
+
+  document.getElementById('calc').addEventListener('click', ()=> updateUI());
+
+  document.getElementById('download').addEventListener('click', ()=>{
+    const report = updateUI();
+    const blob = new Blob([report], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'CornerCutReport.html';
+    // modern browsers allow clicking an anchor even if it's not attached to the DOM
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('open').addEventListener('click', ()=>{
+    const report = updateUI();
+    const w = window.open();
+    if(w){ w.document.write(report); w.document.close(); }
+  });
+
+  // initial UI
+  updateUI();
+</script>
+</body>
+</html>
